@@ -1,0 +1,32 @@
+# Game files and anything taken from them never belong in this repo
+private/
+reference/
+*.bif
+*.key
+*.tlk
+*.nso
+*.nsp
+*.xci
+*.nca
+*.bam
+*.mos
+*.pvrz
+*.tis
+*.gpr
+*.rep/
+*.exe
+*.dll
+
+# Build output
+build/
+out/
+*.obj
+*.pdb
+*.lib
+*.exp
+
+# Editors / OS
+.vs/
+.vscode/
+__pycache__/
+Thumbs.db
