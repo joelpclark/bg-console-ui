@@ -2,7 +2,7 @@
 
 A free mod in progress that brings the console interface and gamepad controls to the PC versions of Baldur's Gate: Enhanced Edition and Baldur's Gate II: Enhanced Edition.
 
-**Status:** research. There is nothing to install yet.
+**Status:** early work. The party leader can be walked with the left stick. There is no download yet.
 
 - [How the console controls work](research/console-controls.md)
 
