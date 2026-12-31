@@ -2,7 +2,7 @@
 
 Notes on walking, targeting and the camera in the console release (engine 2.5.17), studied with Ghidra. The numbers come from the program itself. Nothing here has been measured on a running console yet. Points marked *inferred* are a reading of the code, not proven.
 
-"Update" means one game update. The PC game runs 30 per second by default.
+"Update" means one game update. Both versions run 30 per second by default.
 
 ## Two modes
 
@@ -48,14 +48,31 @@ Each update:
 5. **Facing:** one of 16 directions, 22.5° each, from the movement direction.
 6. **Walls:** x is tried first, then y. A step is refused if the new map cell is harder to cross than the current one. A refused step slides the character up to 2 pixels along the other axis, as long as the stick is also pushed along that axis.
 
-The walking animation plays whenever the stick is out of the dead zone. The rest of the selected group follows the leader using the current formation.
+The rest of the selected group follows the leader using the current formation.
+
+### Legs and footsteps
+
+A character at normal speed gets a turn on every second update, and a hasted one on every update. Walking to a clicked spot happens in those turns. The stick moves the leader on every update.
+
+**Legs.** The walking animation starts whenever the stick is out of the dead zone. In each of the leader's turns, the length of the current speed (pixels per update) is added to a count. The animation moves to its next picture only when the count is above 2, and the count then goes back to 0. So the legs slow down with a gentle push. The PC version moves them on in every turn.
+
+**Footsteps.** A step is due every so many moves, 5 for people. Two sound slots take turns. With the stick that is 6 steps a second, twice as many as walking to a clicked spot on PC.
+
+- Before a step, the old sound in its slot is stopped only if the update number divides by 3. The PC version always stops it.
+- A step whose slot is still playing is left out. The sounds last about half a second and each slot comes round after a third of a second, so about one step in three is not heard. This is worked out from the rules and the sound lengths, not measured on a console.
+- What is left sounds like a gallop: two steps, a gap, two steps. The mod plays a step for every 5 pictures of the walking animation instead, as walking to a clicked spot does. `ConsoleFootsteps=1` brings the console timing back.
+
+**Followers.** A party member following the leader (action 472) at normal speed gets a turn on every update. Their legs add up the walk speed `v` instead, and move on when the count reaches `1.5 × v`.
 
 ### Quirks
 
-These look like mistakes in the console version. Both were checked in the raw instructions.
+These look like mistakes in the console version. The first and last were also checked in the raw instructions.
 
 - **Pull to the left and up.** Because of step 3, a tiny lean left or up counts as a quarter push, but the same lean right or down barely moves. Walking straight down with the stick a hair to the left drifts left.
-- **Sliding down walls.** When x is blocked, the slide always goes down the map, even with the stick pushed up. When y is blocked, the slide follows the stick correctly.
+- **Old direction remembered.** The smoothing keeps its last value while the stick is at rest. A new push starts out leaning towards the previous direction for a few updates.
+- **Sliding down walls.** When x is blocked, the slide always goes down the map, even with the stick pushed up. The y step that follows starts again from the original target, so it mostly undoes this. When y is blocked, the slide follows the stick correctly and is kept.
+
+These rules never move the character against either axis of the stick. So wherever following a slanted wall means going slightly against the stick, the character stops. This is worked out from the rules, not measured on a console.
 
 ## Picking a target (Drive)
 
