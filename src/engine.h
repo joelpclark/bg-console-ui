@@ -1,5 +1,5 @@
 // Access to the running game: Baldur's Gate EE and Baldur's Gate II EE 2.7.3.0, 64-bit.
-// Everything that depends on the game's version is in this file.
+// Everything that depends on the game's version is in this file and in ui.h.
 #pragma once
 
 #include <windows.h>
@@ -41,10 +41,12 @@ struct Point {
 constexpr int kCellWidth = 16, kCellHeight = 12, kFogTile = 32;
 
 // Two entries in the world screen's table of functions: one runs when the
-// screen comes to the front, the other once per game update while it is there.
-constexpr size_t kWorldActivatedSlot = 0x5A7B78 + 4 * 8;
+// screen comes to the front, the other once per game update while it is there
+// (see ui.h for the other screens).
+constexpr size_t kWorldTable = 0x5A7B78;
+constexpr size_t kWorldActivatedSlot = kWorldTable + 4 * 8;
 constexpr size_t kWorldActivated = 0x2F01C0;
-constexpr size_t kWorldUpdateSlot = 0x5A7B78 + 52 * 8;
+constexpr size_t kWorldUpdateSlot = kWorldTable + 52 * 8;
 constexpr size_t kWorldUpdate = 0x2FCBB0;
 
 // A character's own once-per-update thinking, in the table of character functions.
@@ -136,6 +138,8 @@ struct Game {
     explicit operator bool() const { return self != nullptr; }
     bool clockRunning() const { return at<uint8_t>(self, 0x3FA4) != 0; }
     bool loadingArea() const { return at<uint8_t>(self, 0x3FAD) != 0; }
+    void stopClock() const { call<void>(0x251D40, ptrAt<void>(self, 0x3FA0)); }
+    void startClock() const { call<void>(0x251CE0, ptrAt<void>(self, 0x3FA0)); }
     // -1 is normal play. Dialogue, cutscenes and targeting use other values.
     bool normalInput() const { return at<int>(self, 0x7978) == -1; }
     Area visibleArea() const {
@@ -181,6 +185,7 @@ inline bool worldScreenActive() {
     void* c = chitin();
     return c && at<void*>(c, 0x208) != nullptr && at<void*>(c, 0x208) == at<void*>(c, 0x1110);
 }
+inline bool multiplayer() { return at<uint8_t>(at<void*>(g_base, 0x667560), 0x2C9) != 0; }
 inline bool worldScreenPaused() {
     void* world = at<void*>(chitin(), 0x1110);
     return at<uint8_t>(world, 0xBC) != 0;

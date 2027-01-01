@@ -188,6 +188,5 @@ No PC function is named for stick walking, so that part has to be written. The m
 ## Still open
 
 - **Online play:** the PC game's character update message includes a position, so a player on the unmodded PC version may see stick walking correctly. This needs a real two-player test.
-- How the console menus move focus from one item to another.
 - Cursor movement in Tactics, and a few rare exclusions in target picking.
 - Whether EEex alone can run code every update, or a small library of our own is needed. Its list of script events has none for gamepads or for each update.

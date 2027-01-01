@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute">
+<defs>
+  <filter id="soft1"><feGaussianBlur stdDeviation="0.8"/></filter>
+  <filter id="soft2"><feGaussianBlur stdDeviation="2"/></filter>
+  <filter id="soft3"><feGaussianBlur stdDeviation="3"/></filter>
+  <filter id="soft4"><feGaussianBlur stdDeviation="4"/></filter>
+  <filter id="soft5"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="soft6"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="soft9"><feGaussianBlur stdDeviation="8"/></filter>
+  <filter id="soft11"><feGaussianBlur stdDeviation="10"/></filter>
+
+  <!-- Rounded edges, lit from the upper left. -->
+  <filter id="carved" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="height"/>
+    <feDiffuseLighting in="height" surfaceScale="5" diffuseConstant="1.25" lighting-color="#fff" result="light">
+      <feDistantLight azimuth="230" elevation="50"/>
+    </feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="light" operator="arithmetic" k1="1.05" k2="0" k3="0" k4="0"/>
+    <feComposite in2="SourceGraphic" operator="in"/>
+  </filter>
+
+  <!-- Worn stone over the whole icon. -->
+  <filter id="stone" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="4" seed="7" result="noise"/>
+    <feColorMatrix in="noise" type="matrix" values=".5 0 0 0 .66  .5 0 0 0 .65  .5 0 0 0 .65  0 0 0 0 1" result="grey"/>
+    <feComposite in="SourceGraphic" in2="grey" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/>
+    <feComposite in2="SourceGraphic" operator="in"/>
+  </filter>
+
+  <!-- The dark rock of the ring. -->
+  <filter id="rock" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="5" seed="23" result="noise"/>
+    <feDiffuseLighting in="noise" surfaceScale="11" diffuseConstant="0.85" lighting-color="#8d8890" result="light">
+      <feDistantLight azimuth="240" elevation="28"/>
+    </feDiffuseLighting>
+    <feColorMatrix in="light" type="matrix" values="1 0 0 0 -.15  .97 0 0 0 -.17  .98 0 0 0 -.165  0 0 0 0 1" result="dark"/>
+    <feComposite in="dark" in2="SourceGraphic" operator="in"/>
+  </filter>
+  <filter id="blot" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="2" seed="4" result="noise"/>
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 .02  0 0 0 0 0  0 0 0 0 .005  2.4 0 0 0 -.85"/>
+    <feComposite in2="SourceGraphic" operator="in"/>
+  </filter>
+
+  <radialGradient id="glow">
+    <stop offset="0" stop-color="#fff" stop-opacity=".96"/>
+    <stop offset=".25" stop-color="#fff" stop-opacity=".66"/>
+    <stop offset=".5" stop-color="#fff" stop-opacity=".38"/>
+    <stop offset=".8" stop-color="#fff" stop-opacity=".09"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+
+  <linearGradient id="sheet" x1="0" y1="0" x2="1" y2=".7">
+    <stop offset="0" stop-color="#8f8987"/><stop offset=".4" stop-color="#5f5a58"/><stop offset="1" stop-color="#544e4c"/>
+  </linearGradient>
+  <linearGradient id="roll" x1="0" y1="0" x2="1" y2=".12">
+    <stop offset="0" stop-color="#57524f"/><stop offset=".4" stop-color="#a7a19f"/><stop offset="1" stop-color="#2c2928"/>
+  </linearGradient>
+  <linearGradient id="skin" x1=".1" y1="0" x2=".9" y2=".5">
+    <stop offset="0" stop-color="#8d8684"/><stop offset=".5" stop-color="#6f6967"/><stop offset="1" stop-color="#454040"/>
+  </linearGradient>
+  <linearGradient id="page1" x1="0" y1=".3" x2="1" y2=".5">
+    <stop offset="0" stop-color="#3b3735"/><stop offset=".6" stop-color="#7d7775"/><stop offset="1" stop-color="#2a2726"/>
+  </linearGradient>
+  <linearGradient id="page2" x1="0" y1=".3" x2="1" y2=".5">
+    <stop offset="0" stop-color="#6f6967"/><stop offset=".5" stop-color="#443f3d"/><stop offset="1" stop-color="#151313"/>
+  </linearGradient>
+  <linearGradient id="feather" x1="0" y1="1" x2="1" y2="0">
+    <stop offset="0" stop-color="#8c8684"/><stop offset=".5" stop-color="#5d5856"/><stop offset="1" stop-color="#57524f"/>
+  </linearGradient>
+  <radialGradient id="pot" cx=".36" cy=".34" r=".8">
+    <stop offset="0" stop-color="#9a9492"/><stop offset=".45" stop-color="#4a4543"/><stop offset="1" stop-color="#0f0e0d"/>
+  </radialGradient>
+  <linearGradient id="down" x1="0" y1="0" x2="0" y2="1">
+    <stop offset=".76" stop-color="#fff"/><stop offset=".95" stop-color="#000"/>
+  </linearGradient>
+  <mask id="fadeDown" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
+    <rect width="320" height="320" fill="url(#down)"/>
+  </mask>
+</defs>
+</svg>

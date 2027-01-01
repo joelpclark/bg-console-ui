@@ -9,6 +9,7 @@ menu
 	}
 	button
 	{
+		enabled "T.inWorld()"
 		area 90 4 140 30
 		bam GUIOSTSM
 		sequence 6
@@ -19,7 +20,7 @@ menu
 	label
 	{
 		area 240 4 420 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		text lua "T.status"
 		text style "normal"
 		text align left center
@@ -27,7 +28,7 @@ menu
 	button
 	{
 		area 90 38 140 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		bam GUIOSTSM
 		sequence 6
 		text lua "'Open field'"
@@ -37,7 +38,7 @@ menu
 	button
 	{
 		area 90 70 140 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		bam GUIOSTSM
 		sequence 6
 		text lua "'Ruin'"
@@ -47,7 +48,7 @@ menu
 	button
 	{
 		area 90 102 140 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		bam GUIOSTSM
 		sequence 6
 		text lua "'3 enemies'"
@@ -57,7 +58,7 @@ menu
 	button
 	{
 		area 90 134 140 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		bam GUIOSTSM
 		sequence 6
 		text lua "'3 dummies'"
@@ -67,7 +68,7 @@ menu
 	button
 	{
 		area 90 166 140 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		bam GUIOSTSM
 		sequence 6
 		text lua "'Remove others'"
@@ -77,7 +78,7 @@ menu
 	button
 	{
 		area 90 198 140 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		bam GUIOSTSM
 		sequence 6
 		text lua "'Heal'"
@@ -87,7 +88,7 @@ menu
 	button
 	{
 		area 90 230 140 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		bam GUIOSTSM
 		sequence 6
 		text lua "'God mode'"
@@ -97,7 +98,7 @@ menu
 	button
 	{
 		area 90 262 140 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		bam GUIOSTSM
 		sequence 6
 		text lua "'Speed'"
@@ -107,7 +108,7 @@ menu
 	button
 	{
 		area 90 294 140 30
-		enabled "T.panelOpen"
+		enabled "T.panelOpen and T.inWorld()"
 		bam GUIOSTSM
 		sequence 6
 		text lua "'Start over'"

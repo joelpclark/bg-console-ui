@@ -10,6 +10,9 @@
 
 class Gamepad {
 public:
+    enum Button { A, B, X, Y, Back, Guide, Start, LeftStick, RightStick, LeftBumper, RightBumper,
+                  Up, Down, Left, Right };
+
     bool init() {
         HMODULE game = GetModuleHandleW(nullptr);
         bool found = true;
@@ -31,6 +34,7 @@ public:
         load(attached_, "SDL_GameControllerGetAttached");
         load(name_, "SDL_GameControllerName");
         load(axis_, "SDL_GameControllerGetAxis");
+        load(button_, "SDL_GameControllerGetButton");
         return found;
     }
 
@@ -52,10 +56,31 @@ public:
         }
     }
 
-    int16_t leftX() const { return pad_ ? axis_(pad_, 0) : int16_t{0}; }
-    int16_t leftY() const { return pad_ ? axis_(pad_, 1) : int16_t{0}; }
+    int16_t leftX() const { return axis(0); }
+    int16_t leftY() const { return axis(1); }
+    int16_t rightX() const { return axis(2); }
+    int16_t rightY() const { return axis(3); }
+    // From 0 to 1.
+    float leftTrigger() const { return axis(4) / 32767.0f; }
+    float rightTrigger() const { return axis(5) / 32767.0f; }
+#ifdef BGCUI_SELF_TEST
+    struct {
+        bool on = false;
+        uint32_t buttons = 0;  // a bit for each
+        int16_t axes[6] = {};
+    } pretend;
+    bool held(Button b) const { return (pretend.buttons >> b & 1) != 0; }
+#else
+    bool held(Button b) const { return pad_ && button_(pad_, b) != 0; }
+#endif
 
 private:
+#ifdef BGCUI_SELF_TEST
+    int16_t axis(int number) const { return pretend.axes[number]; }
+#else
+    int16_t axis(int number) const { return pad_ ? axis_(pad_, number) : int16_t{0}; }
+#endif
+
     // Waits for the first update, because EEex loads us before the game has
     // started SDL itself.
     void start() {
@@ -87,4 +112,5 @@ private:
     int(__cdecl* attached_)(void*) = nullptr;
     const char*(__cdecl* name_)(void*) = nullptr;
     int16_t(__cdecl* axis_)(void*, int) = nullptr;
+    uint8_t(__cdecl* button_)(void*, int) = nullptr;
 };
