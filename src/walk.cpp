@@ -5,13 +5,13 @@
 #include <cstdlib>
 
 #include "log.h"
+#include "movement.h"
 
 using engine::Point;
 using engine::Sprite;
+using movement::cellAt;
 
 namespace {
-
-Point cellAt(Point p) { return {p.x / engine::kCellWidth, p.y / engine::kCellHeight}; }
 
 int costAt(engine::Area area, Point cell) {
     const uint8_t occupancy = area.occupancy()[area.cellsWide() * cell.y + cell.x];
@@ -69,41 +69,6 @@ void move(Sprite who, stick::Vec2 speed, int dx, int dy, stick::WallWalk* smooth
     who.dropPath();
 }
 
-// Call whenever a footstep may be due: every few calls one is played.
-void footsteps(Sprite who, bool consoleTiming) {
-    constexpr uint32_t kSilenced = 0x1000;
-    const engine::Game game = engine::game();
-    const engine::Area area = who.area();
-    const Point position = who.position();
-    const bool audible = !(who.state() & kSilenced) && area.self == game.visibleArea().self &&
-                         (game.partyFootsteps() || game.portraitOf(who.id()) == -1);
-    if (audible && who.footstepCounter()++ % std::max(1u, who.animation().footstepInterval()) == 0) {
-        const Point cell = cellAt(position);
-        char buffer[16] = {};
-        const char* name = who.animation().footstep(
-            buffer, static_cast<int16_t>(area.terrainAt(cell.x, cell.y)));
-        const int slot = (who.footstepSlot() - 1) & 1;  // two sounds, in turn
-        who.footstepSlot() = static_cast<uint8_t>(slot);
-
-        Point ear{};
-        int earHeight = 0;
-        engine::sound::listener(ear, earHeight);
-        const int64_t dx = ear.x - position.x, dy = ear.y - position.y;
-        const int64_t distance = dy * dy / 144 + dx * dx / 256;
-        const int priority = static_cast<int>(std::max<int64_t>(0, 99 - distance * 99 / 6400));
-
-        void* sound = who.footstepSound(slot);
-        if (!consoleTiming || stick::footstepCutsIn(engine::updateCount()))
-            engine::sound::stop(sound);
-        engine::sound::play(sound, name ? name : "", priority, 100, position, who.height());
-    }
-}
-
-void carrySounds(Sprite who) {
-    for (int i = 0; i < 2; ++i)
-        engine::sound::moveTo(who.carriedSound(i), who.position(), who.height());
-}
-
 void followWithCamera(Sprite who) {
     const engine::Area area = who.area();
     if (area.self != engine::game().visibleArea().self) return;
@@ -122,6 +87,7 @@ void StickWalk::update(int16_t rawX, int16_t rawY, int deadZonePercent) {
     const engine::Game game = engine::game();
     if (!game || !game.visibleArea()) {
         walkerId_ = -1;  // no game loaded, so there is nobody left to stop
+        follow_.forgetAll();
         return;
     }
     const bool held = hold_ > 0;
@@ -129,6 +95,7 @@ void StickWalk::update(int16_t rawX, int16_t rawY, int deadZonePercent) {
 
     if (!engine::worldScreenActive() || !game.normalInput()) {
         standStill();
+        follow_.stopAll();
         return;
     }
     const stick::Vec2 push = stick::read(rawX, rawY, deadZonePercent);
@@ -142,7 +109,22 @@ void StickWalk::update(int16_t rawX, int16_t rawY, int deadZonePercent) {
     if (walkerId_ != -1 && (!canWalk || leader.id() != walkerId_)) release();
     if (canWalk) {
         smoothed_ = stick::smooth(push, smoothed_);
-        walk(leader);
+        const Point before = leader.position();
+        if (partyFollows && game.formation() != 0) {
+            const PartyFollow::LeftAlone others(leader);
+            walk(leader);
+        } else {
+            walk(leader);
+        }
+        const Point after = leader.position();
+        if (partyFollows && (before.x != after.x || before.y != after.y))
+            follow_.lead(leader, smoothed_, {after.x - before.x, after.y - before.y});
+    }
+    // They walk on to their places after the stick is let go.
+    if (game.visibleArea().inCombat()) {
+        follow_.stopAll();
+    } else if (!engine::worldScreenPaused() && game.clockRunning() && !game.loadingArea()) {
+        follow_.update(walkerId_, consoleFootsteps);
     }
 }
 
@@ -150,7 +132,7 @@ void StickWalk::update(int16_t rawX, int16_t rawY, int deadZonePercent) {
 // without a path, and stick walking has none. So the walker gets a real path of
 // one cell, the one they stand on, for just as long as the game checks.
 void StickWalk::think(Sprite who, void(__fastcall* gameThink)(void*)) {
-    if (who.id() != walkerId_ || who.sequence() != engine::SeqWalk || who.hasPath() || !who.area()) {
+    if (!isWalking(who) || who.sequence() != engine::SeqWalk || who.hasPath() || !who.area()) {
         gameThink(who.self);
         return;
     }
@@ -174,8 +156,14 @@ void StickWalk::think(Sprite who, void(__fastcall* gameThink)(void*)) {
 }
 
 void StickWalk::turn(Sprite who, void(__fastcall* gameTurn)(void*)) {
-    if (who.id() != walkerId_ || who.sequence() != engine::SeqWalk || who.hasPath()) {
+    if (!isWalking(who) || who.sequence() != engine::SeqWalk || who.hasPath()) {
         gameTurn(who.self);
+        return;
+    }
+    if (who.id() != walkerId_) {  // a follower's legs move with their steps
+        engine::HeldAnimation held(who.animation());
+        gameTurn(who.self);
+        held.release(who.animation());
         return;
     }
     ++turns_;
@@ -183,7 +171,7 @@ void StickWalk::turn(Sprite who, void(__fastcall* gameTurn)(void*)) {
         ++legMoves_;
         gameTurn(who.self);
         // In step with the legs, like walking to a clicked spot.
-        if (!consoleFootsteps) footsteps(who, false);
+        if (!consoleFootsteps) movement::footsteps(who, false);
         return;
     }
     engine::HeldAnimation held(who.animation());
@@ -233,8 +221,8 @@ void StickWalk::walk(Sprite leader) {
     const int dy = stick::takeWholePixels(carried_.y, speed.y);
     speed_ = speed.length();
     move(leader, speed, dx, dy, smoothWalls ? &wallWalk_ : nullptr);
-    if (consoleFootsteps) footsteps(leader, true);
-    carrySounds(leader);
+    if (consoleFootsteps) movement::footsteps(leader, true);
+    movement::carrySounds(leader);
 
     if (leader.sequence() != engine::SeqWalk) {
         leader.setSequence(engine::SeqReady);

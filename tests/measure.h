@@ -71,4 +71,21 @@ inline void leader() {
                    who.footstepSlot(), names[0], names[1], who.animation().footstepInterval());
 }
 
+// Where every selected character is: position, animation and direction.
+inline void party(int pushX, int pushY, int percent) {
+    leader();
+    const engine::Game game = engine::game();
+    if (!game || !game.visibleArea()) return;
+    logfile::write("PUSH %d %d %d %d combat %d formation %d", g_tick, pushX, pushY, percent,
+                   game.visibleArea().inCombat(), game.formation());
+    for (int id : game.selectedIds()) {
+        const engine::Sprite who = engine::findSprite(id);
+        if (!who || !who.area()) continue;
+        logfile::write("PARTY %d %d %d %d seq %d facing %d action %d scale %d mask %d", g_tick, id,
+                       who.position().x, who.position().y, who.sequence(),
+                       engine::at<int16_t>(who.self, 0x4756), who.currentAction(),
+                       who.animation().moveScale(), who.turnMask());
+    }
+}
+
 }  // namespace measure
