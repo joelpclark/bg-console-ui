@@ -12,7 +12,11 @@
 namespace logfile {
 
 inline FILE* g_file = nullptr;
+#ifdef BGCUI_SELF_TEST
+inline int g_linesLeft = 200000;
+#else
 inline int g_linesLeft = 5000;
+#endif
 
 inline void open(const std::wstring& path) { g_file = _wfsopen(path.c_str(), L"w", _SH_DENYWR); }
 

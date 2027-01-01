@@ -1,0 +1,117 @@
+menu
+{
+	name "BGC_PLAYGROUND"
+	align left top
+	ignoreEsc
+	label
+	{
+		enabled "T.tick()"
+	}
+	button
+	{
+		area 90 4 140 30
+		bam GUIOSTSM
+		sequence 6
+		text lua "T.panelOpen and 'Hide tests' or 'Tests'"
+		text style "button"
+		action "T.panelOpen = not T.panelOpen"
+	}
+	label
+	{
+		area 240 4 420 30
+		enabled "T.panelOpen"
+		text lua "T.status"
+		text style "normal"
+		text align left center
+	}
+	button
+	{
+		area 90 38 140 30
+		enabled "T.panelOpen"
+		bam GUIOSTSM
+		sequence 6
+		text lua "'Open field'"
+		text style "button"
+		action "T.field()"
+	}
+	button
+	{
+		area 90 70 140 30
+		enabled "T.panelOpen"
+		bam GUIOSTSM
+		sequence 6
+		text lua "'Ruin'"
+		text style "button"
+		action "T.ruin()"
+	}
+	button
+	{
+		area 90 102 140 30
+		enabled "T.panelOpen"
+		bam GUIOSTSM
+		sequence 6
+		text lua "'3 enemies'"
+		text style "button"
+		action "T.enemies(3)"
+	}
+	button
+	{
+		area 90 134 140 30
+		enabled "T.panelOpen"
+		bam GUIOSTSM
+		sequence 6
+		text lua "'3 dummies'"
+		text style "button"
+		action "T.dummies(3)"
+	}
+	button
+	{
+		area 90 166 140 30
+		enabled "T.panelOpen"
+		bam GUIOSTSM
+		sequence 6
+		text lua "'Remove others'"
+		text style "button"
+		action "T.clear()"
+	}
+	button
+	{
+		area 90 198 140 30
+		enabled "T.panelOpen"
+		bam GUIOSTSM
+		sequence 6
+		text lua "'Heal'"
+		text style "button"
+		action "T.heal()"
+	}
+	button
+	{
+		area 90 230 140 30
+		enabled "T.panelOpen"
+		bam GUIOSTSM
+		sequence 6
+		text lua "'God mode'"
+		text style "button"
+		action "T.god()"
+	}
+	button
+	{
+		area 90 262 140 30
+		enabled "T.panelOpen"
+		bam GUIOSTSM
+		sequence 6
+		text lua "'Speed'"
+		text style "button"
+		action "T.speed()"
+	}
+	button
+	{
+		area 90 294 140 30
+		enabled "T.panelOpen"
+		bam GUIOSTSM
+		sequence 6
+		text lua "'Start over'"
+		text style "button"
+		action "T.setup()"
+	}
+}

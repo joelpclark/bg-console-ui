@@ -50,6 +50,8 @@ Each update:
 
 The rest of the selected group follows the leader using the current formation.
 
+See "Following the leader" below.
+
 ### Legs and footsteps
 
 A character at normal speed gets a turn on every second update, and a hasted one on every update. Walking to a clicked spot happens in those turns. The stick moves the leader on every update.
@@ -63,6 +65,42 @@ A character at normal speed gets a turn on every second update, and a hasted one
 - What is left sounds like a gallop: two steps, a gap, two steps. The mod plays a step for every 5 pictures of the walking animation instead, as walking to a clicked spot does. `ConsoleFootsteps=1` brings the console timing back.
 
 **Followers.** A party member following the leader (action 472) at normal speed gets a turn on every update. Their legs add up the walk speed `v` instead, and move on when the count reaches `1.5 × v`.
+
+### Following the leader
+
+Each time the leader moves, every other member of the selected group gets a new place to walk to.
+
+**The place.** The formation is turned to the direction of the smoothed stick, and the member's offset is added to a base point. The shapes are the same in both versions. The base point is the leader's position, except in these formations (`dx, dy` is the stick's direction with length 1):
+
+| Formation number | Base point |
+|---|---|
+| 0 | nobody follows |
+| 3 | 86 pixels ahead and 10 to the side: `x − 10·dy + 86·dx`, `y + 10·dx + 86·dy` |
+| 5 | the leader's position, with the formation turned another 45° |
+| 6, 7 | 32 to the side: `x − 32·dy`, `y + 32·dx` |
+| 8 | 90 ahead |
+| 10 | 6 to the other side: `x + 6·dy`, `y − 6·dx` |
+
+If the place is blocked, the game looks for room between it and the member, up to 10 map cells. If there is none, the member goes to the base point, so several members can end up on the same spot.
+
+**Who follows.** Someone who is carrying too much says so and stays. Someone in a dialogue, cutscene, rest, shop or a few other actions stays. Everything else is dropped, so a follower who is casting a spell stops casting.
+
+**Walking.**
+
+- The speed is the walk speed times `distance / 50`, kept between 0.6 and 1.5, so those who fall behind hurry.
+- So at a full push they trail about 30 pixels behind their place, and close the gap when the leader stops.
+- At normal and hasted pace they step at every update. Slowed ones wait for their turn, every fourth update, and then take one big step, which looks like jerking. This is worked out from the rules, not measured on a console.
+- With nothing in between, they walk straight to the place. Otherwise they follow a path, which is renewed every 15 updates.
+- Only walls and closed doors stop them. They walk through creatures.
+- When the leader walks into someone who is following, that person is not pushed aside. Others are.
+
+**What the mod does differently.**
+
+- The path is found by our own search. It prefers to go around creatures.
+- A follower who loses the straight line finishes the piece they are on before turning. Without this they shake at corners.
+- `StayTogether=1`: a follower comes to the leader when the way to their place is a long detour. The console sends them all the way around the wall. And next to a wall, a follower without room for their place keeps heading for the base point for half a second, because the answer can change at every step. `StayTogether=0` turns both off.
+- `KeepPace=1`: followers walk at least as fast as the leader, so they stay in their place while walking. Slowed ones take small steps at every update, at half speed. `KeepPace=0` is the console's way.
+- Followers stop when a fight starts, because the stick does not move anyone in a fight yet.
 
 ### Quirks
 
@@ -145,7 +183,7 @@ Names are from the public EEex function list for 2.7.3.
 | Camera position and zoom | `CInfinity::SetViewPosition`, `CInfinity::SetZoom` |
 | Act on the target | each object's `OnActionButton` |
 
-No PC function is named for stick walking, so that part has to be written.
+No PC function is named for stick walking, so that part has to be written. The mod has its own code for the followers too, and uses the PC game's formation shapes.
 
 ## Still open
 

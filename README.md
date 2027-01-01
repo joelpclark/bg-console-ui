@@ -2,7 +2,7 @@
 
 A free mod in progress that brings the console interface and gamepad controls to the PC versions of Baldur's Gate: Enhanced Edition and Baldur's Gate II: Enhanced Edition.
 
-**Status:** early work. The party leader can be walked with the left stick. There is no download yet.
+**Status:** early work. The party leader can be walked with the left stick, and the rest of the group follows in formation. There is no download yet.
 
 - [How the console controls work](research/console-controls.md)
 
@@ -18,6 +18,10 @@ To turn the check on in a new clone:
 git config core.hooksPath .githooks
 git config --add bg.reference "<folder with your local reference files>"
 ```
+
+## Testing
+
+`tests/playground` skips the menus, continues the save folder `000000042-Playground` (any early save of Baldur's Gate, renamed) and moves to an open field with a full party. A panel adds enemies, heals, changes the speed and more. It is only for testing: copy its two files to the game's `override` folder, and remove them to play normally.
 
 ## Legal
 

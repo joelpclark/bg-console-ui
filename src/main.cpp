@@ -36,30 +36,32 @@ std::wstring besideDll(const wchar_t* name) {
 
 void update() {
 #ifdef BGCUI_SELF_TEST
-    // Walks by itself with a rest after each part. Then a script click-walks.
-    static int tick = 0;
+    // Walks by itself, again and again, once the whole party is there (see
+    // tests/playground). Each part is followed by a rest.
+    static int tick = 0, together = 0;
     struct Part {
         int x, y, updates, percent = 97;
     };
-    static const Part kParts[] = {{0, 0, 60}, {1, -1, 45}, {0, 0, 15}, {1, 0, 90}, {0, 0, 15},
-                                  {1, 1, 45}, {0, 0, 15}, {-1, 0, 90}, {0, 0, 15}, {0, 1, 30},
-                                  {0, 0, 15}, {0, -1, 30}, {0, 0, 15}, {-1, 0, 60, 30},
-                                  {0, 0, 15}, {1, 0, 60, 45}, {0, 0, 15}, {1, 0, 60, 60}};
+    static const Part kParts[] = {{1, 0, 120}, {0, -1, 60}, {-1, 0, 120},     {0, 1, 60},
+                                  {1, 1, 60},  {-1, -1, 60}, {1, 0, 90, 35},  {-1, 0, 90, 35},
+                                  {1, 0, 90, 60}, {-1, 0, 90, 60}};
+    constexpr int kRest = 60;
     Part now{};
-    if (engine::game() && engine::game().visibleArea()) {
+    const engine::Game game = engine::game();
+    const bool ready = game && game.visibleArea() && game.selectedIds().size() == 6;
+    together = ready ? together + 1 : 0;
+    if (together > 90) {
         int left = tick++;
-        for (const Part& part : kParts) {
-            if (left < part.updates) {
-                now = part;
-                break;
-            }
-            left -= part.updates;
+        for (size_t i = 0;; i = (i + 1) % std::size(kParts)) {
+            if (left < kParts[i].updates) now = kParts[i];
+            left -= kParts[i].updates + kRest;
+            if (left < 0) break;
         }
     }
     g_walk.update(static_cast<int16_t>(now.x * now.percent * 327),
                   static_cast<int16_t>(now.y * now.percent * 327),
                   g_deadZone);
-    measure::leader();
+    measure::party(now.x, now.y, now.percent);
 #else
     g_gamepad.update();
     g_walk.update(g_gamepad.leftX(), g_gamepad.leftY(), g_deadZone);
@@ -121,9 +123,17 @@ void start() {
     const bool enabled = setting(L"StickWalking", 1) != 0;
     g_deadZone = std::clamp(setting(L"DeadZonePercent", stick::kDefaultDeadZonePercent), 0, 90);
     g_walk.smoothWalls = setting(L"SmoothWalls", 1) != 0;
+    g_walk.partyFollows = setting(L"PartyFollows", 1) != 0;
+    const bool stayTogether = setting(L"StayTogether", 1) != 0;
+    g_walk.setStayTogether(stayTogether);
+    const bool keepPace = setting(L"KeepPace", 1) != 0;
+    g_walk.setKeepPace(keepPace);
     g_walk.consoleFootsteps = setting(L"ConsoleFootsteps", 0) != 0;
-    logfile::write("Stick walking %s, dead zone %d%%, smooth walls %s, console footsteps %s",
+    logfile::write("Stick walking %s, dead zone %d%%, smooth walls %s, party follows %s, "
+                   "stay together %s, keep pace %s, console footsteps %s",
                    enabled ? "on" : "off", g_deadZone, g_walk.smoothWalls ? "on" : "off",
+                   g_walk.partyFollows ? "on" : "off", stayTogether ? "on" : "off",
+                   keepPace ? "on" : "off",
                    g_walk.consoleFootsteps ? "on" : "off");
     if (!enabled) return;
 

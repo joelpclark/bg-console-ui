@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "engine.h"
+#include "follow.h"
 #include "stick.h"
 
 class StickWalk {
@@ -22,6 +23,12 @@ public:
     // Finds a way along walls where the console would stop.
     bool smoothWalls = true;
 
+    // The rest of the selected group walks along in formation.
+    bool partyFollows = true;
+
+    void setStayTogether(bool on) { follow_.stayTogether = on; }
+    void setKeepPace(bool on) { follow_.keepPace = on; }
+
     // The console counts footsteps twice as fast and leaves some out, which
     // sounds like a gallop. Off: one for every few pictures of the walking legs.
     bool consoleFootsteps = false;
@@ -30,6 +37,10 @@ private:
     void walk(engine::Sprite leader);
     void release();
     void standStill();
+    // True for the leader and for everyone who follows.
+    bool isWalking(engine::Sprite who) const {
+        return who.id() == walkerId_ || follow_.isWalking(who.id());
+    }
 
     static constexpr int kHoldUpdates = 15;
     int hold_ = 0;
@@ -38,6 +49,7 @@ private:
     bool interrupted_ = false;  // a spell took over since the last step
     stick::Vec2 smoothed_;      // kept while the stick is at rest, as on the console
     stick::WallWalk wallWalk_;
+    PartyFollow follow_;
     stick::Vec2 carried_;       // parts of a pixel not moved yet
     engine::Point start_{};
     float speed_ = 0.0f;        // pixels per update, from the last step

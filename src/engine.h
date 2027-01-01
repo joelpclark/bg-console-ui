@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 namespace engine {
 
@@ -69,6 +70,7 @@ struct Animation {
         return callVirtual<const char*>(self, 0xE0, buffer, terrain);
     }
     unsigned footstepInterval() const { return callVirtual<unsigned>(self, 0xE8); }
+    void nextPicture() const { callVirtual<void>(self, 0x120); }
 };
 
 // While this exists, the animation stays on its current picture. The object gets
@@ -119,6 +121,11 @@ struct Area {
         const RECT& r = at<RECT>(view(), 0x78);
         return {(r.right - r.left) / 2, (r.bottom - r.top) / 2};
     }
+    // Is there a place to stand at `cell`, or on the way from it to `from`? Changes
+    // `cell` to the first one found. Looks at `reach` cells at most.
+    bool findStandingPlace(Point from, Point& cell, uint8_t personalSpace, int16_t reach) const {
+        return call<int64_t>(0x179DF0, self, from, &cell, personalSpace, reach) != 0;
+    }
     void setViewPosition(Point p) const {
         call<int64_t>(0x2A3D00, view(), p.x, p.y, uint8_t{1});
     }
@@ -136,13 +143,33 @@ struct Game {
     }
     // First character of the selected group, or -1.
     int leaderId() const {
-        void* group = ptrAt<void>(self, 0x66B0);
-        void* first = at<void*>(group, 0x10);
-        if (at<int>(group, 0x20) <= 0 || first == nullptr) return -1;
+        void* first = at<void*>(group(), 0x10);
+        if (at<int>(group(), 0x20) <= 0 || first == nullptr) return -1;
         return at<int>(first, 0x10);
+    }
+    // The selected characters, the leader first.
+    std::vector<int> selectedIds() const {
+        std::vector<int> ids;
+        for (void* node = at<void*>(group(), 0x10); node; node = at<void*>(node, 0))
+            ids.push_back(at<int>(node, 0x10));
+        return ids;
+    }
+    // The formation chosen with the buttons at the bottom of the screen.
+    int formation() const { return at<int16_t>(self, 0x798C); }
+    // One place for each selected character, in thousandths of a map cell.
+    std::vector<Point> formationPlaces(int formation, int degrees) const {
+        const int count = at<int>(group(), 0x20);
+        if (count <= 0) return {};
+        Point* places = call<Point*>(0x117BB0, group(), static_cast<int16_t>(formation), degrees,
+                                     uint8_t{0});
+        if (!places) return {};
+        const std::vector<Point> result(places, places + count);
+        call<void>(0x45E690, places);
+        return result;
     }
     // The game's own rule for when party members make footstep sounds.
     bool partyFootsteps() const { return at<int>(self, 0x7E4C) != 0 && at<int>(self, 0x7CFC) != 0; }
+    void* group() const { return ptrAt<void>(self, 0x66B0); }
     int portraitOf(int id) const { return call<int16_t>(0x276570, self, id); }
 };
 
@@ -167,6 +194,19 @@ struct Sprite {
     int height() const { return at<int>(self, 0x14); }
     Area area() const { return {at<void*>(self, 0x18)}; }
     int id() const { return at<int>(self, 0x48); }
+    // A turn comes at every update where the id and the count agree in these bits.
+    uint8_t turnMask() const { return at<uint8_t>(self, 0x58); }
+    enum Load : int16_t { LoadFine = 0, LoadHeavy = 1, LoadTooHeavy = 2 };
+    int16_t load() const {
+        return at<int16_t>(self, at<int>(self, 0x4EA4) != 0 ? 0x11DA : 0x1E82);
+    }
+    // The game's own message about a heavy load.
+    void sayLoad(int16_t load) const {
+        void* text[2] = {};
+        call<void*>(0x3FD6B0, text, "");
+        call<void>(0x398B70, self, load == LoadTooHeavy ? 0xF : 0xE, 0, 0, 0, -1, 0, text);
+        call<void>(0x3FD740, text);
+    }
     int16_t currentAction() const { return at<int16_t>(self, 0x3F8); }
     int16_t sequence() const { return at<int16_t>(self, 0x4710); }
     Animation animation() const { return {at<void*>(self, 0x3C40)}; }
@@ -206,6 +246,8 @@ struct Sprite {
         }
         wasOnMap = 0;
     }
+    // Not 0 while stepping aside for someone. Others then leave them alone.
+    int& steppingAside() const { return at<int>(self, 0x493C); }
     // Moves friendly creatures out of the way, as normal walking does.
     void nudgeOthersAside(Point from, Point to) const {
         call<int>(0x34F1D0, self, &from, &to);
