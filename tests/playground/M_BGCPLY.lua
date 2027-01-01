@@ -68,6 +68,11 @@ local function later(frames, func) when(function() return false end, frames, fun
 
 T.later, T.when, T.leader, T.party, T.act, T.say, T.nearby = later, when, leader, party, act, say, nearby
 
+-- The buttons are only there in the world, out of the way of other menus.
+function T.inWorld()
+	return worldScreen == e:GetActiveEngine() and not Infinity_IsMenuOnStack('JOURNAL')
+end
+
 -- Called by the panel at every frame.
 function T.tick()
 	local now = waiting

@@ -9,7 +9,7 @@ add_compile_options(/W4 /WX /utf-8)
 add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
 
 add_library(BGConsoleUI SHARED
-  src/main.cpp src/walk.cpp src/follow.cpp src/movement.cpp)
+  src/main.cpp src/menus.cpp src/walk.cpp src/follow.cpp src/movement.cpp)
 
 # A build that walks by itself, to check the mod without a controller.
 option(SELF_TEST "Walk in all directions without a controller" OFF)
@@ -25,3 +25,6 @@ add_test(NAME stick COMMAND stick_test)
 add_executable(formation_test tests/formation_test.cpp)
 target_include_directories(formation_test PRIVATE src)
 add_test(NAME formation COMMAND formation_test)
+add_executable(menu_test tests/menu_test.cpp)
+target_include_directories(menu_test PRIVATE src)
+add_test(NAME menu COMMAND menu_test)

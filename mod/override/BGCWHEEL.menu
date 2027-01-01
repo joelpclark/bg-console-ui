@@ -1,0 +1,245 @@
+`
+-- The menus wheel. BGConsoleUI.dll opens and closes it, and says where the
+-- stick points. Sizes are in pixels on a 1080p screen.
+BGCWheel = { hover = 0, openedAt = 0 }
+bgcWheelStick, bgcWheelPressed = 0, 0
+
+local kOpening = 400 -- milliseconds
+local function panel(id)
+	return function() e:GetActiveEngine():OnLeftPanelButtonClick(id) end
+end
+local function ready() return sidebarsGreyed ~= 1 end
+
+-- From the lower right, against the clock. x and y are the upper left corner of
+-- the button, seen from the middle of the screen.
+local slices = {
+	{ x = 62, y = 62, size = 220, label = 'MAGE_SPELLS_TITLE', use = panel(5) },
+	{ x = 140, y = -107, size = 220, label = 'INVENTORY_LABEL', use = panel(3) },
+	{ x = 62, y = -265, size = 220, label = 'CHARACTER_SHEET_LABEL', use = panel(4) },
+	{ x = -107, y = -300, size = 220, label = 'WORLD_MAP_TITLE', use = function()
+		worldMapScreen:StartWorldMap(0)
+		e:SelectEngine(worldMapScreen)
+	end },
+	{ x = -233, y = -270, size = 220, label = 'AREA_MAP_TITLE', use = panel(1) },
+	{ x = -318, y = -96, size = 180, label = 'ASSIGN_KEYS_MISC_REST', use = function()
+		e:GetActiveEngine():OnRestButtonClick()
+	end },
+	{ x = -264, y = 62, size = 220, label = 'JOURNAL_LABEL', use = panel(2), ready = function()
+		return ready() and game:GetJournalOpenable()
+	end },
+	{ x = -110, y = 140, size = 220, label = 'ASSIGN_KEYS_PRIESTSPELLS', use = panel(6) },
+	{ use = panel(7) }, -- options, without a slice
+}
+
+local function isReady(slice) return (slice.ready or ready)() end
+
+-- The stick goes before the mouse.
+function BGCWheel.chosen()
+	return bgcWheelStick ~= 0 and bgcWheelStick or BGCWheel.hover
+end
+
+function BGCWheel.frame(number)
+	if not isReady(slices[number]) then return 3 end
+	if BGCWheel.chosen() ~= number then return 0 end
+	return bgcWheelPressed == 1 and 1 or 2
+end
+
+function BGCWheel.label()
+	local slice = slices[BGCWheel.chosen()]
+	return slice and getUiString(slice.label) or 'Select Menu'
+end
+
+-- Runs before the wheel is drawn: puts everything in its place, a little
+-- smaller at first.
+function BGCWheel.place()
+	local width, height = Infinity_GetScreenSize()
+	local left = 1 - math.min(1, (Infinity_GetClockTicks() - BGCWheel.openedAt) / kOpening)
+	local scale = height / 1080 * (1 - 0.1 * left ^ 4)
+	local function put(name, x, y, w, h)
+		local x1, y1 = math.floor(width / 2 + x * scale + 0.5), math.floor(height / 2 + y * scale + 0.5)
+		Infinity_SetArea(name, x1, y1, math.floor(w * scale + 0.5), math.floor(h * scale + 0.5))
+	end
+	Infinity_SetArea('bgcWheelAround', 0, 0, width, height)
+	put('bgcWheelRing', -320, -320, 640, 640)
+	put('bgcWheelChosen', -320, -320, 640, 640)
+	for i = 1, 8 do put('bgcWheel' .. i, slices[i].x, slices[i].y, slices[i].size, slices[i].size) end
+	put('bgcWheelLabel', -225, 330, 450, 90)
+	return true
+end
+
+-- The rest of the screen is cleared while the wheel is open, as if another
+-- screen had come up.
+function BGCWheel.open()
+	if Infinity_IsMenuOnStack('BGC_WHEEL') then return end
+	popSidebars()
+	Infinity_PopMenu('WORLD_ACTIONBAR')
+	Infinity_PopMenu('WORLD_MESSAGES')
+	BGCWheel.hover = 0
+	BGCWheel.openedAt = Infinity_GetClockTicks()
+	Infinity_PushMenu('BGC_WHEEL')
+end
+
+function BGCWheel.close(number)
+	local slice = slices[number]
+	if slice and not isReady(slice) then return end
+	Infinity_PopMenu('BGC_WHEEL')
+	if worldScreen == e:GetActiveEngine() then
+		pushSidebars()
+		Infinity_PushMenu('WORLD_ACTIONBAR')
+	end
+end
+
+function BGCWheel.use(number) slices[number].use() end
+
+-- With the mouse.
+function BGCWheel.click(number)
+	BGCWheel.close(number)
+	if not Infinity_IsMenuOnStack('BGC_WHEEL') then BGCWheel.use(number) end
+end
+
+function BGCWheel.nextPortrait(now, step)
+	local count = Infinity_GetNumCharacters()
+	if count > 0 then Infinity_OnPortraitLClick((now + step) % count) end
+end
+`
+menu
+{
+	name "BGC_WHEEL"
+	align left top
+	ignoreEsc
+	label
+	{
+		enabled "BGCWheel.place()"
+		area 0 0 1 1
+	}
+	button
+	{
+		name 'bgcWheelAround'
+		area 0 0 8 8
+		action "BGCWheel.close(0)"
+		actionAlt "BGCWheel.close(0)"
+	}
+	label
+	{
+		name 'bgcWheelRing'
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 0
+	}
+	label
+	{
+		name 'bgcWheelChosen'
+		enabled "BGCWheel.chosen() ~= 0"
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 1
+		frame lua "BGCWheel.chosen() - 1"
+	}
+	button
+	{
+		name 'bgcWheel1'
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 2
+		frame lua "BGCWheel.frame(1)"
+		action "BGCWheel.click(1)"
+		actionEnter "BGCWheel.hover = 1"
+		actionExit "BGCWheel.hover = 0"
+	}
+	button
+	{
+		name 'bgcWheel2'
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 3
+		frame lua "BGCWheel.frame(2)"
+		action "BGCWheel.click(2)"
+		actionEnter "BGCWheel.hover = 2"
+		actionExit "BGCWheel.hover = 0"
+	}
+	button
+	{
+		name 'bgcWheel3'
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 4
+		frame lua "BGCWheel.frame(3)"
+		action "BGCWheel.click(3)"
+		actionEnter "BGCWheel.hover = 3"
+		actionExit "BGCWheel.hover = 0"
+	}
+	button
+	{
+		name 'bgcWheel4'
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 5
+		frame lua "BGCWheel.frame(4)"
+		action "BGCWheel.click(4)"
+		actionEnter "BGCWheel.hover = 4"
+		actionExit "BGCWheel.hover = 0"
+	}
+	button
+	{
+		name 'bgcWheel5'
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 6
+		frame lua "BGCWheel.frame(5)"
+		action "BGCWheel.click(5)"
+		actionEnter "BGCWheel.hover = 5"
+		actionExit "BGCWheel.hover = 0"
+	}
+	button
+	{
+		name 'bgcWheel6'
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 7
+		frame lua "BGCWheel.frame(6)"
+		action "BGCWheel.click(6)"
+		actionEnter "BGCWheel.hover = 6"
+		actionExit "BGCWheel.hover = 0"
+	}
+	button
+	{
+		name 'bgcWheel7'
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 8
+		frame lua "BGCWheel.frame(7)"
+		action "BGCWheel.click(7)"
+		actionEnter "BGCWheel.hover = 7"
+		actionExit "BGCWheel.hover = 0"
+	}
+	button
+	{
+		name 'bgcWheel8'
+		area 0 0 8 8
+		bam "BGCWHEEL"
+		scaleToClip
+		sequence 9
+		frame lua "BGCWheel.frame(8)"
+		action "BGCWheel.click(8)"
+		actionEnter "BGCWheel.hover = 8"
+		actionExit "BGCWheel.hover = 0"
+	}
+	label
+	{
+		name 'bgcWheelLabel'
+		area 0 0 8 8
+		rectangle 4
+		text lua "BGCWheel.label()"
+		text style "label"
+		text point 16
+	}
+}
